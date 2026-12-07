@@ -1,0 +1,8 @@
+BasedOnStyle: WebKit
+BreakBeforeBraces: Allman
+TabWidth: 4
+UseTab: Always
+NamespaceIndentation: All
+IndentCaseLabels: true
+LambdaBodyIndentation: OuterScope
+ColumnLimit: 120
