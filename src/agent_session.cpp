@@ -47,6 +47,8 @@ namespace mla
 
 		const auto started_at = std::chrono::steady_clock::now();
 
+		refresh_project_instructions();
+
 		auto request = make_request(_history, _previous_response_usage);
 		force_compact_tool(request);
 

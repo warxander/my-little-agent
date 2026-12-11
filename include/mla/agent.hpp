@@ -53,7 +53,7 @@ namespace mla
 
 	private:
 		boost::json::object make_request(
-			const boost::json::array& history, const boost::json::object& previous_response_usage);
+			const boost::json::array& history, const boost::json::object& previous_response_usage) const;
 		std::variant<boost::json::object, agent_error> post_request(
 			const boost::json::object& request, const agent_event_handler& on_event, std::stop_token stop);
 

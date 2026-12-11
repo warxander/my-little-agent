@@ -74,9 +74,8 @@ Guidelines:
 namespace mla
 {
 	boost::json::object agent::make_request(
-		const boost::json::array& history, const boost::json::object& previous_response_usage)
+		const boost::json::array& history, const boost::json::object& previous_response_usage) const
 	{
-		refresh_project_instructions();
 		std::string instructions { SystemPrompt };
 
 		if (_project_instructions && !_project_instructions->contents.empty())
@@ -111,9 +110,8 @@ namespace mla
 		const boost::json::object& request, const agent_event_handler& on_event, std::stop_token stop)
 	{
 		const bool trace_api = _config.verbose && on_event;
-		const auto on_request = trace_api
-			? [&on_event](std::string_view body) { on_event({ agent_event_type::api_request, body }); }
-			: api_client::request_handler { };
+		const auto on_request = trace_api					   ? [&on_event](std::string_view body)
+		{ on_event({ agent_event_type::api_request, body }); } : api_client::request_handler { };
 
 		const auto response = _api_client.post(request, on_request, stop);
 

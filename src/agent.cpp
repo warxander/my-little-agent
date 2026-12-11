@@ -172,6 +172,10 @@ namespace mla
 
 		try
 		{
+			throw_if_interrupted(stop);
+
+			refresh_project_instructions();
+
 			auto turns_remaining = _config.max_turns;
 			std::optional<std::string> final_message;
 
