@@ -26,7 +26,7 @@ namespace mla
 	void agent::clear_history()
 	{
 		_history.clear();
-		_previous_context_tokens.reset();
+		_context_usage = { };
 		_previous_usage.reset();
 	}
 
@@ -49,7 +49,7 @@ namespace mla
 
 		refresh_project_instructions();
 
-		auto request = make_request(_history, _previous_context_tokens);
+		auto request = make_request(_history);
 		force_compact_tool(request);
 
 		if (on_event)
@@ -89,7 +89,7 @@ namespace mla
 
 		_history = std::move(*history);
 
-		_previous_context_tokens.reset();
+		_context_usage = { };
 		_previous_usage = agent_usage { elapsed, tokens, response_cost(usage), tokens, _config.context_size };
 
 		return true;

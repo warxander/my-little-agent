@@ -162,7 +162,7 @@ namespace mla
 		{ on_event({ agent_event_type::bash_command, command }); } : shell_command_handler { };
 
 		auto history = _history;
-		auto previous_context_tokens = _previous_context_tokens;
+		agent::context_usage context_usage = _context_usage;
 		bool has_uncompacted_history = !history.empty();
 
 		const boost::json::value user_message { { "role", "user" }, { "content", prompt } };
@@ -183,9 +183,10 @@ namespace mla
 			{
 				throw_if_interrupted(stop);
 
-				auto request = make_request(history, previous_context_tokens);
+				context_usage.append(history, _config.context_size);
+				auto request = make_request(history);
 
-				const bool compact_threshold_reached = previous_context_tokens.value_or(0) >= compact_threshold;
+				const bool compact_threshold_reached = context_usage.last_tokens >= compact_threshold;
 				const auto tools = configure_turn_tools(request, has_uncompacted_history, compact_threshold_reached);
 				const bool forced_compaction = tools == turn_tools::compact_only;
 
@@ -219,7 +220,7 @@ namespace mla
 							on_event({ agent_event_type::compaction, { } });
 
 						history = std::move(*compacted);
-						previous_context_tokens.reset();
+						context_usage = { };
 					}
 					else if (forced_compaction)
 						return agent_error { "The model returned an empty summary" };
@@ -249,12 +250,12 @@ namespace mla
 						history.begin() + (response_start + kept_items), history.begin() + tool_results_start);
 
 					if (completed_calls > 0)
-						previous_context_tokens = tokens;
+						context_usage.last_tokens = tokens.value_or(0);
 
 					throw;
 				}
 
-				previous_context_tokens = tokens;
+				context_usage.last_tokens = tokens.value_or(0);
 
 				if (!output.shell_calls.empty())
 				{
@@ -273,7 +274,7 @@ namespace mla
 
 			_history = std::move(history);
 
-			_previous_context_tokens = previous_context_tokens;
+			_context_usage = context_usage;
 			_previous_usage = task_usage;
 
 			if (!final_message)
@@ -284,7 +285,9 @@ namespace mla
 		catch (const agent_interrupted& interrupted)
 		{
 			_history = std::move(history);
-			_previous_context_tokens = previous_context_tokens;
+
+			_context_usage = context_usage;
+
 			return interrupted;
 		}
 	}

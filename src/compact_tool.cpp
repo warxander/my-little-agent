@@ -10,8 +10,8 @@ namespace mla
 	{
 		return { { "type", "function" }, { "name", CompactToolName },
 			{ "description",
-				"Use the current request, conversation, and [SESSION_USAGE_CONTEXT] when present to decide whether to "
-				"compact. If needed, call this tool by itself with a summary." },
+				"Use the current request, conversation, and the latest [SESSION_USAGE_CONTEXT] when present to decide "
+				"whether to compact. If needed, call this tool by itself with a summary." },
 			{ "parameters",
 				{ { "type", "object" },
 					{ "properties",

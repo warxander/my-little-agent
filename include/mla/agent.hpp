@@ -26,6 +26,14 @@ namespace mla
 			std::string contents;
 		};
 
+		struct context_usage
+		{
+			std::uint64_t last_tokens = 0;
+			unsigned reported_threshold = 0;
+
+			void append(boost::json::array& history, std::uint64_t context_size);
+		};
+
 		const agent_config _config;
 		std::string _model;
 		std::string _reasoning;
@@ -33,7 +41,7 @@ namespace mla
 		api_client _api_client;
 
 		boost::json::array _history;
-		std::optional<std::uint64_t> _previous_context_tokens;
+		context_usage _context_usage;
 		std::optional<agent_usage> _previous_usage;
 		std::optional<project_instructions> _project_instructions;
 
@@ -52,8 +60,7 @@ namespace mla
 			std::string_view prompt, const agent_event_handler& on_event = { }, std::stop_token stop = { });
 
 	private:
-		boost::json::object make_request(
-			const boost::json::array& history, std::optional<std::uint64_t> previous_context_tokens) const;
+		boost::json::object make_request(const boost::json::array& history) const;
 		std::variant<boost::json::object, agent_error> post_request(
 			const boost::json::object& request, const agent_event_handler& on_event, std::stop_token stop);
 

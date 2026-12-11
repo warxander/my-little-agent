@@ -73,8 +73,31 @@ Guidelines:
 
 namespace mla
 {
-	boost::json::object agent::make_request(
-		const boost::json::array& history, std::optional<std::uint64_t> previous_context_tokens) const
+	void agent::context_usage::append(boost::json::array& history, std::uint64_t context_size)
+	{
+		constexpr std::array thresholds { 85u, 80u, 70u };
+
+		for (const auto percent : thresholds)
+		{
+			if (percent <= reported_threshold)
+				return;
+
+			const auto threshold = (context_size / 100) * percent + ((context_size % 100) * percent + 99) / 100;
+			if (last_tokens < threshold)
+				continue;
+
+			const boost::json::object usage { { "total_tokens", last_tokens }, { "context_size", context_size } };
+			const auto measurement
+				= "[SESSION_USAGE_CONTEXT]\n" + boost::json::serialize(usage) + "\n[/SESSION_USAGE_CONTEXT]";
+
+			history.push_back({ { "role", "developer" }, { "content", measurement } });
+			reported_threshold = percent;
+
+			return;
+		}
+	}
+
+	boost::json::object agent::make_request(const boost::json::array& history) const
 	{
 		std::string instructions { SystemPrompt };
 
@@ -94,14 +117,6 @@ namespace mla
 
 		if (!_reasoning.empty())
 			request["reasoning"] = { { "effort", _reasoning } };
-
-		if (previous_context_tokens)
-		{
-			const boost::json::object usage { { "total_tokens", *previous_context_tokens },
-				{ "context_size", _config.context_size } };
-			request["instructions"]
-				= "[SESSION_USAGE_CONTEXT]\n" + boost::json::serialize(usage) + "\n[/SESSION_USAGE_CONTEXT]";
-		}
 
 		return request;
 	}
