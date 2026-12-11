@@ -74,7 +74,7 @@ Guidelines:
 namespace mla
 {
 	boost::json::object agent::make_request(
-		const boost::json::array& history, const boost::json::object& previous_response_usage) const
+		const boost::json::array& history, std::optional<std::uint64_t> previous_context_tokens) const
 	{
 		std::string instructions { SystemPrompt };
 
@@ -95,10 +95,10 @@ namespace mla
 		if (!_reasoning.empty())
 			request["reasoning"] = { { "effort", _reasoning } };
 
-		if (!previous_response_usage.empty())
+		if (previous_context_tokens)
 		{
-			auto usage = previous_response_usage;
-			usage["context_size"] = _config.context_size;
+			const boost::json::object usage { { "total_tokens", *previous_context_tokens },
+				{ "context_size", _config.context_size } };
 			request["instructions"]
 				= "[SESSION_USAGE_CONTEXT]\n" + boost::json::serialize(usage) + "\n[/SESSION_USAGE_CONTEXT]";
 		}

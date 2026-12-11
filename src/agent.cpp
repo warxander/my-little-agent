@@ -162,7 +162,7 @@ namespace mla
 		{ on_event({ agent_event_type::bash_command, command }); } : shell_command_handler { };
 
 		auto history = _history;
-		auto previous_response_usage = _previous_response_usage;
+		auto previous_context_tokens = _previous_context_tokens;
 		bool has_uncompacted_history = !history.empty();
 
 		const boost::json::value user_message { { "role", "user" }, { "content", prompt } };
@@ -183,10 +183,9 @@ namespace mla
 			{
 				throw_if_interrupted(stop);
 
-				auto request = make_request(history, previous_response_usage);
+				auto request = make_request(history, previous_context_tokens);
 
-				const bool compact_threshold_reached
-					= response_tokens(&previous_response_usage).value_or(0) >= compact_threshold;
+				const bool compact_threshold_reached = previous_context_tokens.value_or(0) >= compact_threshold;
 				const auto tools = configure_turn_tools(request, has_uncompacted_history, compact_threshold_reached);
 				const bool forced_compaction = tools == turn_tools::compact_only;
 
@@ -202,7 +201,8 @@ namespace mla
 
 				auto& response_body = std::get<boost::json::object>(response);
 				const auto* usage = response_usage(response_body);
-				record_usage(task_usage, response_tokens(usage), response_cost(usage));
+				const auto tokens = response_tokens(usage);
+				record_usage(task_usage, tokens, response_cost(usage));
 
 				auto& response_items = response_body.at("output").as_array();
 				turn_output output;
@@ -219,7 +219,7 @@ namespace mla
 							on_event({ agent_event_type::compaction, { } });
 
 						history = std::move(*compacted);
-						previous_response_usage.clear();
+						previous_context_tokens.reset();
 					}
 					else if (forced_compaction)
 						return agent_error { "The model returned an empty summary" };
@@ -249,12 +249,12 @@ namespace mla
 						history.begin() + (response_start + kept_items), history.begin() + tool_results_start);
 
 					if (completed_calls > 0)
-						previous_response_usage = usage ? *usage : boost::json::object { };
+						previous_context_tokens = tokens;
 
 					throw;
 				}
 
-				previous_response_usage = usage ? *usage : boost::json::object { };
+				previous_context_tokens = tokens;
 
 				if (!output.shell_calls.empty())
 				{
@@ -273,7 +273,7 @@ namespace mla
 
 			_history = std::move(history);
 
-			_previous_response_usage = std::move(previous_response_usage);
+			_previous_context_tokens = previous_context_tokens;
 			_previous_usage = task_usage;
 
 			if (!final_message)
@@ -284,7 +284,7 @@ namespace mla
 		catch (const agent_interrupted& interrupted)
 		{
 			_history = std::move(history);
-			_previous_response_usage = std::move(previous_response_usage);
+			_previous_context_tokens = previous_context_tokens;
 			return interrupted;
 		}
 	}

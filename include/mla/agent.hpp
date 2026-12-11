@@ -33,7 +33,7 @@ namespace mla
 		api_client _api_client;
 
 		boost::json::array _history;
-		boost::json::object _previous_response_usage;
+		std::optional<std::uint64_t> _previous_context_tokens;
 		std::optional<agent_usage> _previous_usage;
 		std::optional<project_instructions> _project_instructions;
 
@@ -53,7 +53,7 @@ namespace mla
 
 	private:
 		boost::json::object make_request(
-			const boost::json::array& history, const boost::json::object& previous_response_usage) const;
+			const boost::json::array& history, std::optional<std::uint64_t> previous_context_tokens) const;
 		std::variant<boost::json::object, agent_error> post_request(
 			const boost::json::object& request, const agent_event_handler& on_event, std::stop_token stop);
 
