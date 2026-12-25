@@ -1,0 +1,6 @@
+**
+!CMakeLists.txt
+!apps/cli/**
+!include/**
+!src/**
+!build/harbor/boost_1_90_0.tar.bz2
